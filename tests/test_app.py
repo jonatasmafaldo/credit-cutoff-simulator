@@ -1,5 +1,7 @@
 """Teste de fumaça do app com o AppTest do Streamlit (roda o script sem navegador)."""
 
+import sys
+import types
 from pathlib import Path
 
 import pytest
@@ -40,3 +42,12 @@ def test_button_restores_optimal_cutoff(app):
     app.slider(key="cutoff").set_value(0).run()
     app.button[0].click().run()
     assert app.slider(key="cutoff").value == optimal
+
+
+def test_app_reimports_cutoff_after_code_update(app, monkeypatch):
+    # Simula o Streamlit Cloud depois de um deploy: o processo segue vivo com a versão
+    # antiga do módulo em memória (aqui, sem `money_unit`) e o código novo no disco.
+    stale = types.ModuleType("cutoff.formatting")
+    monkeypatch.setitem(sys.modules, "cutoff.formatting", stale)
+    app.run()
+    assert not app.exception
