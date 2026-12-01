@@ -94,7 +94,7 @@ with col_button:
     st.button(
         "Ir ao ótimo",
         on_click=lambda: st.session_state.update(cutoff=int(best["cutoff"])),
-        use_container_width=True,
+        width="stretch",
     )
 
 row = table.loc[table["cutoff"] == chosen].iloc[0]
@@ -171,7 +171,7 @@ x_min = min(chosen, int(scores["score"].quantile(0.01)) // 50 * 50)
 fig.update_xaxes(range=[x_min, 1000])
 fig.update_xaxes(title_text="Score de corte", row=3, col=1)
 fig.update_layout(height=720, margin={"t": 40, "b": 40}, hovermode="x")
-st.plotly_chart(fig, use_container_width=True)
+st.plotly_chart(fig, width="stretch")
 
 with st.expander("Tabela por cutoff"):
     st.dataframe(
@@ -187,7 +187,7 @@ with st.expander("Tabela por cutoff"):
             }
         ),
         hide_index=True,
-        use_container_width=True,
+        width="stretch",
     )
 
 with st.expander("Como ler as métricas"):
