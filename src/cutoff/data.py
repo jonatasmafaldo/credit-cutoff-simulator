@@ -37,11 +37,15 @@ def load_gmsc(path: str | Path) -> pd.DataFrame:
 
     Descarta a coluna de índice sem nome do arquivo do Kaggle, se existir.
     """
-    df = pd.read_csv(path)
-    df = df.drop(columns=[c for c in df.columns if c.startswith("Unnamed")])
+    return standardize(pd.read_csv(path))
+
+
+def standardize(raw: pd.DataFrame) -> pd.DataFrame:
+    """Valida o schema cru do GMSC e renomeia para snake_case (sem IO)."""
+    df = raw.drop(columns=[c for c in raw.columns if c.startswith("Unnamed")])
     missing = set(RAW_COLUMNS) - set(df.columns)
     if missing:
-        raise ValueError(f"Colunas ausentes em {path}: {sorted(missing)}")
+        raise ValueError(f"Colunas ausentes: {sorted(missing)}")
     df = df[RAW_COLUMNS].rename(columns=COLUMN_MAP)
     df[TARGET] = df[TARGET].astype(int)
     return df
