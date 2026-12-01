@@ -21,7 +21,7 @@ except ImportError:  # ambiente que não instalou o pacote (ex.: deploy sem `uv 
     sys.path.insert(0, str(ROOT / "src"))
 
 from cutoff.data import make_synthetic, standardize  # noqa: E402
-from cutoff.formatting import brl, brl_compact, pct  # noqa: E402
+from cutoff.formatting import brl, money_unit, num, pct  # noqa: E402
 from cutoff.model import train_baseline  # noqa: E402
 from cutoff.simulator import auc, cutoff_table, expected_profit, ks  # noqa: E402
 
@@ -63,6 +63,12 @@ with st.sidebar:
         f"cada mau aprovado custa **{brl(ticket * lgd)}**."
     )
     st.divider()
+    st.header("Qualidade do modelo")
+    q = st.columns(2)
+    q[0].metric("AUC", f"{auc(scores['score'], scores['target']):.3f}".replace(".", ","))
+    q[1].metric("KS", f"{ks(scores['score'], scores['target']):.3f}".replace(".", ","))
+    st.caption("Medem a separação entre bons e maus; não dependem do cutoff.")
+    st.divider()
     st.caption(f"Dados: {source} · {len(scores):,} propostas de teste".replace(",", "."))
 
 table = cutoff_table(scores["score"], scores["target"])
@@ -72,12 +78,12 @@ best = table.loc[table["expected_profit"].idxmax()]  # tabela já ordenada: empa
 if "cutoff" not in st.session_state:
     st.session_state.cutoff = int(best["cutoff"])
 
-col_slider, col_button = st.columns([5, 1], vertical_alignment="bottom")
+col_slider, col_button = st.columns([3, 1], vertical_alignment="bottom")
 with col_slider:
     chosen = st.slider("Score de corte (aprova se score ≥ cutoff)", 0, 1000, step=10, key="cutoff")
 with col_button:
     st.button(
-        "Usar cutoff ótimo",
+        "Ir ao ótimo",
         on_click=lambda: st.session_state.update(cutoff=int(best["cutoff"])),
         use_container_width=True,
     )
@@ -85,16 +91,16 @@ with col_button:
 row = table.loc[table["cutoff"] == chosen].iloc[0]
 gap = row["expected_profit"] - best["expected_profit"]
 
-m = st.columns(5)
+m = st.columns(3)
 m[0].metric("Taxa de aprovação", pct(row["approval_rate"]))
 m[1].metric("Bad rate dos aprovados", pct(row["bad_rate"], 2))
+# unidade no título (R$ mi, R$ mil...) para o valor caber no card em telas estreitas
+div, unit = money_unit(best["expected_profit"])
 m[2].metric(
-    "Resultado esperado",
-    brl_compact(row["expected_profit"]),
-    delta=None if gap == 0 else f"{brl_compact(gap)} vs. ótimo",
+    f"Resultado ({unit})",
+    num(row["expected_profit"] / div),
+    delta=None if gap == 0 else f"{num(gap / div)} vs. ótimo",
 )
-m[3].metric("AUC", f"{auc(scores['score'], scores['target']):.3f}".replace(".", ","))
-m[4].metric("KS", f"{ks(scores['score'], scores['target']):.3f}".replace(".", ","))
 
 st.info(
     f"**Cutoff ótimo: {int(best['cutoff'])}** — resultado {brl(best['expected_profit'])}, "

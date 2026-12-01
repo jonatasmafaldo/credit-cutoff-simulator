@@ -1,7 +1,7 @@
 import numpy as np
 import pytest
 
-from cutoff.formatting import brl, brl_compact, pct
+from cutoff.formatting import brl, money_unit, num, pct
 
 
 @pytest.mark.parametrize(
@@ -13,17 +13,25 @@ def test_brl(value, expected):
 
 
 @pytest.mark.parametrize(
-    ("value", "expected"),
+    ("reference", "expected"),
     [
-        (7_428_250, "R$ 7,43 mi"),
-        (-1_234_567, "-R$ 1,23 mi"),
-        (950_000, "R$ 950,00 mil"),
-        (2_500_000_000, "R$ 2,50 bi"),
-        (420, "R$ 420"),
+        (7_428_250, (1e6, "R$ mi")),
+        (-1_234_567, (1e6, "R$ mi")),
+        (950_000, (1e3, "R$ mil")),
+        (2_500_000_000, (1e9, "R$ bi")),
+        (420, (1.0, "R$")),
     ],
 )
-def test_brl_compact(value, expected):
-    assert brl_compact(value) == expected
+def test_money_unit(reference, expected):
+    assert money_unit(reference) == expected
+
+
+@pytest.mark.parametrize(
+    ("value", "digits", "expected"),
+    [(7.42825, 2, "7,43"), (-0.11525, 2, "-0,12"), (1234.5, 1, "1.234,5"), (0, 2, "0,00")],
+)
+def test_num(value, digits, expected):
+    assert num(value, digits) == expected
 
 
 def test_pct_uses_comma_and_handles_nan():

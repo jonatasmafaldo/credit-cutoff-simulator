@@ -19,21 +19,20 @@ def test_app_runs_and_starts_at_optimal_cutoff(app):
     assert not app.exception
     optimal = app.slider(key="cutoff").value
     assert f"Cutoff ótimo: {optimal}" in app.info[0].value
-    labels = [m.label for m in app.metric]
-    assert labels == [
+    assert [m.label for m in app.main.metric] == [
         "Taxa de aprovação",
         "Bad rate dos aprovados",
-        "Resultado esperado",
-        "AUC",
-        "KS",
+        "Resultado (R$ mi)",
     ]
+    # AUC e KS não dependem do cutoff: ficam na barra lateral
+    assert [m.label for m in app.sidebar.metric] == ["AUC", "KS"]
 
 
 def test_moving_slider_shows_gap_to_optimal(app):
     optimal = app.slider(key="cutoff").value
     app.slider(key="cutoff").set_value(min(optimal + 100, 1000)).run()
     assert not app.exception
-    assert "vs. ótimo" in app.metric[2].delta
+    assert "vs. ótimo" in app.main.metric[2].delta
 
 
 def test_button_restores_optimal_cutoff(app):

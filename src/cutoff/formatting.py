@@ -10,12 +10,18 @@ def brl(x: float) -> str:
     return f"-R$ {s}" if x < 0 else f"R$ {s}"
 
 
-def brl_compact(x: float) -> str:
-    """R$ em milhões/mil para caber nos cards de métrica."""
-    for div, suffix in ((1e9, "bi"), (1e6, "mi"), (1e3, "mil")):
-        if abs(x) >= div:
-            return f"R$ {x / div:.2f} {suffix}".replace(".", ",").replace("R$ -", "-R$ ")
-    return brl(x)
+def money_unit(reference: float) -> tuple[float, str]:
+    """Escolhe a escala (divisor, rótulo) para exibir valores na ordem de `reference`."""
+    for div, label in ((1e9, "R$ bi"), (1e6, "R$ mi"), (1e3, "R$ mil")):
+        if abs(reference) >= div:
+            return div, label
+    return 1.0, "R$"
+
+
+def num(x: float, digits: int = 2) -> str:
+    """Número no padrão brasileiro: 1.234,56."""
+    s = f"{x:,.{digits}f}"
+    return s.replace(",", "_").replace(".", ",").replace("_", ".")
 
 
 def pct(x: float, digits: int = 1) -> str:
