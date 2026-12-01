@@ -15,6 +15,15 @@ import streamlit as st
 from plotly.subplots import make_subplots
 
 ROOT = Path(__file__).resolve().parents[1]
+
+# O Streamlit roda este script de novo a cada interação, mas no mesmo processo Python,
+# onde módulos já importados ficam em cache (sys.modules). Ele só descarta módulos
+# alterados para sessões que estavam abertas no momento da mudança. No Streamlit Cloud,
+# um deploy atualiza os arquivos sem reiniciar o processo, então uma sessão nova
+# importaria a versão antiga de `cutoff`. Descartar e reimportar custa milissegundos.
+for _name in [n for n in sys.modules if n == "cutoff" or n.startswith("cutoff.")]:
+    del sys.modules[_name]
+
 try:
     import cutoff  # noqa: F401
 except ImportError:  # ambiente que não instalou o pacote (ex.: deploy sem `uv sync`)
