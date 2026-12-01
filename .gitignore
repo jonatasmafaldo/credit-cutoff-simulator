@@ -1,0 +1,17 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+
+# Dados e artefatos (nunca versionar)
+data/
+artifacts/
+*.parquet
+
+# Ambiente
+.env
+.DS_Store
+.streamlit/secrets.toml
