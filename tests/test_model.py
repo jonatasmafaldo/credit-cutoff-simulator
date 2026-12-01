@@ -1,3 +1,4 @@
+import numpy as np
 import pandas as pd
 import pytest
 
@@ -46,3 +47,14 @@ def test_training_is_deterministic(df, result):
 def test_save_scores_round_trip(tmp_path, result):
     path = save_scores(result.test_scores, tmp_path / "out" / "scores.parquet")
     pd.testing.assert_frame_equal(pd.read_parquet(path), result.test_scores)
+
+
+def test_model_is_robust_to_real_dataset_outliers(df, result):
+    # injeta os problemas do arquivo real: códigos 96/98 e valores absurdos
+    dirty = df.copy()
+    rng = np.random.default_rng(0)
+    idx = rng.choice(len(dirty), 200, replace=False)
+    dirty.loc[idx[:100], "late_90"] = 98
+    dirty.loc[idx[100:], "revolving_utilization"] = 50_000
+    dirty.loc[idx[:50], "debt_ratio"] = 300_000
+    assert train_baseline(dirty).test_auc > result.test_auc - 0.01

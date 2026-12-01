@@ -14,6 +14,7 @@ from sklearn.pipeline import Pipeline, make_pipeline
 from sklearn.preprocessing import StandardScaler
 
 from cutoff.data import DEFAULT_SEED, FEATURES, TARGET
+from cutoff.features import GMSCCleaner
 from cutoff.simulator import auc, ks
 
 
@@ -27,12 +28,15 @@ class TrainResult:
 
 
 def build_pipeline(seed: int = DEFAULT_SEED) -> Pipeline:
-    """Imputa missing pela mediana, padroniza e ajusta uma logística.
+    """Trata outliers, imputa missing pela mediana, padroniza e ajusta uma logística.
 
-    A padronização não muda as previsões da logística, mas deixa os coeficientes
-    comparáveis entre si e ajuda o otimizador a convergir.
+    O tratamento (``GMSCCleaner``) remove os códigos 96/98 dos atrasos, limita
+    utilização e DebtRatio no p99 do treino e usa log da renda: no dado real, a AUC
+    sobe de ~0,69 para ~0,85. A padronização não muda as previsões da logística, mas
+    deixa os coeficientes comparáveis entre si e ajuda o otimizador a convergir.
     """
     return make_pipeline(
+        GMSCCleaner(),
         SimpleImputer(strategy="median"),
         StandardScaler(),
         LogisticRegression(max_iter=1_000, random_state=seed),

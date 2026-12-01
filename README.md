@@ -46,7 +46,8 @@ loader (`cutoff.data.load_gmsc`) lê os dois.
 ```
 src/cutoff/
   data.py        loader do GMSC + gerador sintético (mesmo schema)
-  model.py       baseline: imputação mediana + padronização + regressão logística
+  features.py    tratamento de outliers do GMSC (códigos 96/98, tetos no p99, log da renda)
+  model.py       baseline: tratamento + imputação mediana + padronização + logística
   simulator.py   funções puras: AUC, KS, tabela por cutoff, resultado e ótimo
   formatting.py  R$ e % no padrão brasileiro
 scripts/         make_synthetic.py, train.py
@@ -58,6 +59,20 @@ tests/           pytest (casos calculados à mão no simulador; AppTest no app)
 - **Regressão logística como baseline**: é o padrão de scorecards. Os coeficientes são
   interpretáveis, a saída já é uma probabilidade e o modelo é fácil de auditar.
   Qualquer modelo mais complexo precisa provar que bate ela.
+- **Tratamento das variáveis antes da logística** (`features.py`). O arquivo real tem
+  códigos especiais 96/98 nos atrasos (bad rate ~55%), utilização do rotativo até 50 mil
+  e DebtRatio até 330 mil. Num modelo linear, isso distorce os coeficientes. Os códigos
+  viram missing com uma flag, utilização e DebtRatio são limitados no p99 **do treino**
+  e a renda entra em log, com uma flag de missing. Resultado no dado real (teste):
+
+  | | AUC | KS | Cutoff ótimo | Bad rate | Resultado* |
+  |---|---|---|---|---|---|
+  | Sem tratamento | 0,707 | 0,331 | 870 | 4,91% | R$ 22,9 mi |
+  | Com tratamento | 0,851 | 0,543 | 850 | 3,62% | R$ 24,4 mi |
+
+  \*Ticket de R$ 5.000, margem de 15%, LGD de 70%, 45 mil propostas de teste. A escolha
+  foi feita por validação cruzada de 5 folds no treino (AUC 0,694 → 0,850); o teste foi
+  medido uma única vez.
 - **Score = round((1 − PD) × 1000)**: alto = bom.
 - **Métricas só no conjunto de teste** (split 70/30 estratificado, seed 42), para não
   medir o modelo nos dados em que ele foi treinado.

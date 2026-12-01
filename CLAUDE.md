@@ -25,7 +25,8 @@ Antes de commitar: `uv run ruff check . && uv run ruff format --check . && uv ru
 ## Estrutura
 - `src/cutoff/` — pacote importável (`from cutoff.simulator import ...`)
   - `data.py` — loader do Give Me Some Credit e do sintético (mesmas colunas)
-  - `model.py` — baseline de regressão logística
+  - `features.py` — `GMSCCleaner`: trata outliers do GMSC (tetos aprendidos só no `fit`)
+  - `model.py` — baseline: `GMSCCleaner` → imputação → padronização → logística
   - `simulator.py` — **funções puras** (sem IO, sem Streamlit) de métricas por cutoff
 - `scripts/` — CLIs finas que chamam o pacote
 - `app/main.py` — Streamlit; só orquestra e desenha, a lógica fica em `src/cutoff/`
