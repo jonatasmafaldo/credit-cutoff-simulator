@@ -36,4 +36,5 @@ addopts = "-q"
 dev = [
     "pytest>=9.2.0",
     "ruff>=0.17.6",
+    "scipy>=1.17.1",
 ]
