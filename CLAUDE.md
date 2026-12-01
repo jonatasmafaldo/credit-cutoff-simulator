@@ -42,6 +42,14 @@ Antes de commitar: `uv run ruff check . && uv run ruff format --check . && uv ru
 - Seeds fixas (`random_state=42`) em tudo que é aleatório.
 - Métricas do app usam só os scores do conjunto de **teste**.
 
+## Armadilhas do Streamlit (não remover em `app/main.py`)
+O Streamlit Cloud aplica deploy sem reiniciar o processo Python. Por isso:
+- O app remove `cutoff.*` do `sys.modules` no início de cada execução; sem isso, uma
+  sessão nova usa o módulo antigo em memória (`ImportError` depois do deploy).
+- `synthetic_scores` recebe `source_fingerprint()` (hash de `src/cutoff/*.py`) como
+  argumento: o `st.cache_data` só invalida quando muda o código da própria função, e
+  serviria scores de um modelo antigo.
+
 ## Convenções de código e git
 - Testes antes ou junto de cada função do simulador; casos pequenos calculados à mão.
 - Type hints e docstrings curtas em funções públicas.

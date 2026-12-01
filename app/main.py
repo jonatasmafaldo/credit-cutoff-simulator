@@ -33,6 +33,7 @@ from cutoff.data import make_synthetic, standardize  # noqa: E402
 from cutoff.formatting import brl, money_unit, num, pct  # noqa: E402
 from cutoff.model import train_baseline  # noqa: E402
 from cutoff.simulator import auc, cutoff_table, expected_profit, ks  # noqa: E402
+from cutoff.versioning import source_fingerprint  # noqa: E402
 
 SCORES_PATH = Path(os.environ.get("CUTOFF_SCORES_PATH", ROOT / "artifacts" / "scores.parquet"))
 LINE = "#2a78d6"  # série (azul)
@@ -42,15 +43,22 @@ SELECTED = "#898781"  # cutoff escolhido (cinza)
 
 # --- dados ---------------------------------------------------------------------
 @st.cache_data(show_spinner="Gerando base sintética e treinando o modelo...")
-def synthetic_scores() -> pd.DataFrame:
+def synthetic_scores(code_version: str) -> pd.DataFrame:
+    """Treina no sintético. ``code_version`` só entra na chave do cache.
+
+    O ``st.cache_data`` só percebe mudanças no código desta função, não em
+    ``model.py``/``features.py``. Sem o hash do pacote como argumento, um deploy que
+    muda o modelo continuaria servindo os scores do modelo antigo.
+    """
     return train_baseline(standardize(make_synthetic())).test_scores
 
 
-@st.cache_data
 def load_scores() -> tuple[pd.DataFrame, str]:
+    # sem cache: ler o parquet leva milissegundos, e um cache aqui ficaria velho
+    # quando o modelo fosse retreinado
     if SCORES_PATH.exists():
         return pd.read_parquet(SCORES_PATH), f"`{SCORES_PATH.name}`"
-    return synthetic_scores(), "base sintética gerada na hora (seed 42)"
+    return synthetic_scores(source_fingerprint()), "base sintética gerada na hora (seed 42)"
 
 
 # --- layout --------------------------------------------------------------------
